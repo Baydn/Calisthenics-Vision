@@ -134,11 +134,21 @@ final class AppSettings {
         /// than the "lenient" 0.32. Picking Strict made counting looser.
         /// A position on the bar can't be read the wrong way round, because
         /// you can see where it lands.
+        /// Measured against a real set rather than chosen by feel. Replaying
+        /// eight recorded push-up descents, the bottoms landed at 58, 75, 79,
+        /// 85, 96, 96, 99 and 100% of the bar — so full depth is ~100% and
+        /// the old Standard of 0.80 sat inside the noise of a full rep,
+        /// rejecting two descents that were visibly all the way down
+        /// (Baydon, 2026-09-25: "I'm on normal and I have to go very deep to
+        /// hit it"). Each setting now does what its own description claims
+        /// against that set: lenient counts all eight, standard counts seven
+        /// (dropping only the 58% one, which really was short), strict counts
+        /// the four near-full ones.
         var depthFraction: Double {
             switch self {
-            case .lenient:  0.68
-            case .standard: 0.80
-            case .strict:   0.90
+            case .lenient:  0.55
+            case .standard: 0.72
+            case .strict:   0.88
             }
         }
     }
