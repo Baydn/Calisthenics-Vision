@@ -423,6 +423,40 @@ continuously.
 Form breaks fire **once per episode** (`badFormFrames == framesToFlag`, not
 `>=`), then latch until recovery.
 
+### Law 10 — Gate on the most reliable landmark available, never the least.
+
+A gate is an AND of its conditions, so its stability is that of its *worst*
+term. Adding a condition measured on an unreliable joint does not make a gate
+stricter — it makes it random.
+
+Feet are the least reliable thing in any frame: furthest from the camera,
+first out of shot, and reported as confident guesses when they are gone. Hips
+are the opposite — always in frame, rigid relative to the shoulders.
+
+The handstand gate required hips above shoulders **and** ankles above
+shoulders. Measured over a real failing set (995 frames):
+
+| Condition | True for | Longest unbroken run | State flips |
+|---|---|---|---|
+| Hips above shoulders | 43% | **12.1 s** | 4 |
+| Ankles above shoulders | 12% | 0.6 s | **60** |
+| Both (the shipped gate) | 0% | 0.1 s | 2 |
+
+A twelve-second handstand, and the gate never stayed open a tenth of a
+second. Because hold time only accumulates when the *previous* frame was also
+in position (§8), it banked nothing and was discarded as too short.
+
+Two corollaries:
+
+- **A gate that flickers is worse than one that is wrong**, because the clock
+  behind it integrates. Pair every gate with Law 6 — the handstand uses
+  entry 0.25 torso, exit 0.02.
+- **Prefer a gate that can be fooled to one that can be blinded.** Dropping
+  the ankles lets a downward dog read as inverted (~0.32 torso, inside the
+  range real piked handstands occupy). That is acceptable: the tracker only
+  runs on a set someone chose to start as a handstand. Refusing to count a
+  real handstand is not.
+
 ---
 
 ## 10. Law 8 — `nil` is unknown. `false` is measured-and-negative.
@@ -543,6 +577,8 @@ Every rule above, and the bug that earned it.
 | Bad handstand scored 78% | Averaging masked a 40° pike | Law 7 |
 | Review skeleton drawn nowhere near the body | World metres rendered as image fractions | Law 1 |
 | Replay stretched | Writer sized from the sensor's landscape format while the connection was rotated to portrait | — (`VideoRecorder` sizes from the first real frame) |
+| Handstands counted side-on but not head-on | Gate AND-ed the hips with the ankles; head-on the feet leave frame and the ankle term flipped 60×, so the clock never accumulated | Law 10 |
+| Depth line drifted down through a set | Gate was `max(standard, your bottom + tolerance)` and your measured bottom keeps deepening, so the drawn line chased it | Law 3's limit — see §"What Law 3 does not govern" |
 | Preview sideways in portrait, upside down in landscape | `RotationCoordinator` built with `previewLayer: nil` returns 0° forever — the native sensor orientation, which is landscape | — (rotation follows the *interface*; see `CameraController.rotationAngle(for:)`) |
 | Skeleton beside the body in landscape | Overlay assumed a 9:16 source while the data output emits physically rotated 16:9 buffers | Law 1 (draw in the space the frames are actually in) |
 | SIGSEGV on the first device build | Main-actor state read from the capture queue | `CLAUDE.md` concurrency invariant |
