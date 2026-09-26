@@ -72,14 +72,6 @@ struct PushUpTracker: MovementTracker {
     /// discovered.
     var standardDepthFraction: Double = 0.80
 
-    /// How close to your own measured bottom counts, in arm lengths.
-    ///
-    /// Applies **only** where a rep has shown the standard is out of reach —
-    /// see `bottomThreshold`. That condition is the whole point: it's what
-    /// stops someone who can't get their chest near the floor from counting
-    /// zero reps forever (POSE.md Law 3), without loosening the gate under
-    /// everyone who was already clearing it.
-    var depthTolerance: Double = 0.08
 
     /// Landmarks below this confidence are ignored — an occluded arm reports
     /// a position, just not a trustworthy one.
@@ -211,27 +203,23 @@ struct PushUpTracker: MovementTracker {
         extendedHeight - standardDepthFraction * (extendedHeight - floorHeight)
     }
 
-    /// Angle at or below which the rep counts as deep enough. **This is what
-    /// the meter draws**, so it is the truth about where the line is.
+    /// The gate is the standard, always — it never relocates to meet you.
     ///
-    /// The standard, unless a rep has shown that the standard is out of
-    /// reach. Taking `max(standard, bottom + tolerance)` unconditionally —
-    /// the previous attempt — loosened the gate for people who never needed
-    /// it: reach 95° against a 108° standard and you're past the line, but
-    /// the max still moved the gate to 110°, so reps counted a visible
-    /// distance short of the line you were being shown. A line that isn't
-    /// the gate is worse than no line.
+    /// It used to: `max(standard, your own bottom + tolerance)`, so anyone
+    /// whose first descent fell short of the standard had the line moved up
+    /// to them, and every deeper rep afterwards dragged it back down. Baydon
+    /// (2026-09-25): "the line to pass changes over time when it should
+    /// ALWAYS stay in the same place." The line is drawn at this value, so a
+    /// gate that moves is a line that moves, and a moving target is not one.
     ///
-    /// The loosening survives for the case it exists for — someone whose
-    /// deepest rep reads *shallower* than the standard would otherwise count
-    /// zero forever (POSE.md Law 3) — and there it moves the drawn line too,
-    /// so the two never disagree.
-    var bottomThreshold: Double {
-        guard let settledMin, settledMin > standardDepthHeight else {
-            return standardDepthHeight
-        }
-        return settledMin + depthTolerance
-    }
+    /// The cost is deliberate and worth writing down: someone who genuinely
+    /// cannot reach the standard now counts nothing, which is the failure
+    /// POSE.md Law 3 exists to prevent. That is Baydon's call (he picked it
+    /// over the two alternatives), and the honest place to answer it is form
+    /// feedback — telling someone they are stopping short — not a counter
+    /// that quietly lowers the bar and then shows them a line that isn't
+    /// where the counting happens.
+    var bottomThreshold: Double { standardDepthHeight }
 
     /// Ends of the scale the depth meter is drawn on, in arm lengths above
     /// the planted hand: arms straight at the top, chest on the floor at the

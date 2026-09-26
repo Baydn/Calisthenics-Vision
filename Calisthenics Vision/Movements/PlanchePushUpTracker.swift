@@ -51,11 +51,6 @@ struct PlanchePushUpTracker: MovementTracker {
     /// the first frame of the recording. See `PushUpTracker`.
     var standardDepthFraction: Double = 0.80
 
-    /// How close to your own measured bottom counts, in degrees. Applies
-    /// *only* where a rep has shown the standard is out of reach, which is
-    /// what stops a short range counting nothing (Law 3). Everyone else is
-    /// judged against the line they can see. See `PushUpTracker`.
-    var depthTolerance: Double = 15
 
     var minConfidence: Float = 0.5
     /// ~0.5s at 30 FPS.
@@ -120,12 +115,23 @@ struct PlanchePushUpTracker: MovementTracker {
         return observedMax - range * topGateFraction
     }
 
-    var bottomThreshold: Double {
-        guard let settledMin, settledMin > standardDepthAngle else {
-            return standardDepthAngle
-        }
-        return settledMin + depthTolerance
-    }
+    /// The gate is the standard, always — it never relocates to meet you.
+    ///
+    /// It used to: `max(standard, your own bottom + tolerance)`, so anyone
+    /// whose first descent fell short of the standard had the line moved up
+    /// to them, and every deeper rep afterwards dragged it back down. Baydon
+    /// (2026-09-25): "the line to pass changes over time when it should
+    /// ALWAYS stay in the same place." The line is drawn at this value, so a
+    /// gate that moves is a line that moves, and a moving target is not one.
+    ///
+    /// The cost is deliberate and worth writing down: someone who genuinely
+    /// cannot reach the standard now counts nothing, which is the failure
+    /// POSE.md Law 3 exists to prevent. That is Baydon's call (he picked it
+    /// over the two alternatives), and the honest place to answer it is form
+    /// feedback — telling someone they are stopping short — not a counter
+    /// that quietly lowers the bar and then shows them a line that isn't
+    /// where the counting happens.
+    var bottomThreshold: Double { standardDepthAngle }
 
     /// Ends of the meter's scale — the deep end is a full rep, not an
     /// unreachable one. Drawing bounds, not gates (see `DepthGauge`).
