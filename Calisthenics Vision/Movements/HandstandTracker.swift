@@ -107,7 +107,7 @@ struct HandstandTracker: MovementTracker {
                              mirror: (.rightHip, .rightShoulder, .rightAnkle))
 
         let wasInverted = isInverted
-        isInverted = Self.isInverted(pose)
+        isInverted = stillInverted(pose)
 
         guard isInverted else {
             lastTimestampMs = nil
@@ -277,25 +277,74 @@ struct HandstandTracker: MovementTracker {
 
     // MARK: - Inversion
 
-    /// Inverted when the ankles sit above the shoulders.
+    /// Inverted when the hips sit clearly above the shoulders.
     ///
     /// World-space y runs downward, matching the image, so "above" means a
-    /// smaller y. Comparing ankles to shoulders rather than checking wrist
-    /// height keeps this true whatever angle the camera is at — the whole
-    /// point of working in 3D (POSE.md Law 1).
+    /// smaller y. Comparing body parts to each other rather than checking
+    /// wrist height keeps this true whatever angle the camera is at — the
+    /// whole point of working in 3D (POSE.md Law 1).
+    ///
+    /// **The ankles are deliberately not consulted.** They used to be — the
+    /// gate was `hips above && ankles above && shoulder-to-ankle span > 0.3 m`
+    /// — and that is what broke handstands facing toward or away from the
+    /// camera (Baydon, 2026-09-25). Replaying the telemetry of a real failing
+    /// set settled it: across 995 frames the hips sat above the shoulders for
+    /// one unbroken **12.1 second** stretch and flipped state 4 times, while
+    /// the ankle test was true for 12% of frames, never for longer than 0.6 s,
+    /// and **flipped 60 times**. The combined gate therefore never stayed open
+    /// beyond 0.1 s. Since `currentHold` only accumulates when the *previous*
+    /// frame was also inverted, a clean 12-second handstand banked no time at
+    /// all and was thrown away for being shorter than `minimumHoldSeconds`.
+    ///
+    /// Feet are the least reliable thing in the frame — furthest from the
+    /// camera, first out of shot, and constantly guessed — which is exactly
+    /// what the old comment here said before the code contradicted it. The
+    /// hips are the opposite: always in frame, and rigid relative to the
+    /// shoulders.
+    ///
+    /// Push-ups are the case this must never mistake for a handstand, and
+    /// they aren't close: in a head-on push-up set the hips never rose above
+    /// the shoulders at all, peaking 0.16 torso *below* them.
     static func isInverted(_ pose: Pose) -> Bool {
+        hipRise(pose).map { $0 > entryRise } ?? false
+    }
+
+    /// How far the hips sit above the shoulders, as a share of this person's
+    /// own torso length — so it means the same on any body at any distance
+    /// (POSE.md Law 2). Negative means the hips are the lower pair.
+    static func hipRise(_ pose: Pose) -> Double? {
         guard let shoulder = midpoint(pose, .leftShoulder, .rightShoulder),
-              let ankle = midpoint(pose, .leftAnkle, .rightAnkle),
               let hip = midpoint(pose, .leftHip, .rightHip)
-        else { return false }
+        else { return nil }
 
-        // Require a real vertical separation so someone lying flat, where the
-        // ordering is near-arbitrary, doesn't read as a handstand.
-        guard abs(shoulder.y - ankle.y) > 0.3 else { return false }
+        let torso = simd_length(shoulder - hip)
+        // A torso of nothing is collapsed geometry, not a small person.
+        guard torso > 0.12 else { return nil }
+        return (shoulder.y - hip.y) / torso
+    }
 
-        // Hips need only be above the shoulders — a tucked or piked handstand
-        // still counts, and the legs may be nowhere near overhead.
-        return hip.y < shoulder.y && ankle.y < shoulder.y
+    /// Hips this far above the shoulders starts a hold.
+    ///
+    /// Low on purpose. A textbook handstand reaches a full torso (0.96 was
+    /// the peak in a clean set), but a piked one — which is most of them, and
+    /// was the whole of the failing set — only reached 0.61 and spent most of
+    /// its time near 0.37. A margin set for the textbook case refuses the
+    /// handstands people actually need counted.
+    static let entryRise: Double = 0.25
+
+    /// …and it keeps running until the hips drop back to level. Two
+    /// thresholds rather than one because a single one chatters when the
+    /// measurement sits on it, and chatter is precisely the failure this
+    /// whole change exists to remove: the hold clock stops accumulating the
+    /// instant one frame reads out of position.
+    static let exitRise: Double = 0.02
+
+    /// The gate with hysteresis applied, which is the form the state machine
+    /// uses. `isInverted(_:)` is the stateless entry threshold, for review,
+    /// where there is no previous frame to have been in position during.
+    private func stillInverted(_ pose: Pose) -> Bool {
+        guard let rise = Self.hipRise(pose) else { return false }
+        return rise > (isInverted ? Self.exitRise : Self.entryRise)
     }
 
     private static func midpoint(_ pose: Pose, _ a: PoseJoint, _ b: PoseJoint) -> SIMD3<Double>? {
