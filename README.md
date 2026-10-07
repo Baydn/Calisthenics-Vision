@@ -8,9 +8,6 @@ track calisthenics training in real time: rep counting, hold timing, and
 form feedback, all from a single camera at whatever angle you happened to
 prop it up.
 
-> 📹 Demo GIFs are on the way — the app is running end-to-end on device
-> today, screen capture is next.
-
 ## Why
 
 Most fitness-tracking apps ask you to follow their setup: stand here, face
@@ -80,5 +77,3 @@ review is a complete loop. Design for all core screens is finished; more
 movements and the social/community layer are in progress.
 
 ---
-
-Built solo by [Baydon](https://github.com/Baydn).
