@@ -51,6 +51,9 @@ struct TrainIdleView: View {
 
     @State private var selected: Movement = .pushUps
     @State private var showLibrary = false
+    @State private var showImport = false
+    /// Set when an import finishes; shown once the import sheet has gone.
+    @State private var importedSession: WorkoutSession?
     @State private var showPaywall = false
     @State private var showMovementSettings = false
     @State private var timerExpanded = false
@@ -134,6 +137,16 @@ struct TrainIdleView: View {
         }
         .sheet(isPresented: $showLibrary) {
             MovementLibraryView()
+        }
+        // One sheet at a time: the verdict waits for the import sheet to
+        // finish dismissing, or SwiftUI drops the second presentation.
+        .sheet(isPresented: $showImport, onDismiss: {
+            if let session = importedSession {
+                importedSession = nil
+                completed = session
+            }
+        }) {
+            ImportVideoView(initialMovement: selected) { importedSession = $0 }
         }
         .onChange(of: settings.pinnedMovements) { _, _ in reconcileSelection() }
         .sheet(isPresented: $showMovementSettings) {
@@ -255,7 +268,7 @@ struct TrainIdleView: View {
         // alignment line and its angles from them. Filming a muscle-up we
         // can't count yet should still leave something to look at.
         if phase == .recording, let pose {
-            telemetry?.append(timestampMs: timestampMs, values: Self.flatten(pose))
+            telemetry?.append(timestampMs: timestampMs, values: pose.telemetryValues)
         }
 
         // Framing feedback only matters once a set is under way — being out
@@ -303,19 +316,6 @@ struct TrainIdleView: View {
             lastEvent = nil
         case nil:
             break
-        }
-    }
-
-    /// Flattened `[x, y, wx, wy, wz]` per landmark — image space for drawing,
-    /// world space for measuring.
-    private static func flatten(_ pose: Pose) -> [Float] {
-        (0..<Telemetry.landmarkCount).flatMap { index -> [Float] in
-            let point = index < pose.points.count ? pose.points[index] : .zero
-            let world = index < pose.worldPoints.count ? pose.worldPoints[index] : .zero
-            return [
-                Float(point.x), Float(point.y),
-                Float(world.x), Float(world.y), Float(world.z),
-            ]
         }
     }
 
@@ -517,6 +517,27 @@ struct TrainIdleView: View {
                         Image(systemName: "plus")
                             .font(.system(size: 13, weight: .semibold))
                         Text("Library")
+                            .font(Theme.Font.control())
+                    }
+                    .foregroundStyle(Theme.Color.primaryText)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 14)
+                    .frame(height: 32)
+                    .overlay {
+                        Capsule()
+                            .strokeBorder(
+                                Theme.Color.secondaryText,
+                                style: StrokeStyle(lineWidth: 1, dash: [4, 4])
+                            )
+                    }
+                }
+                .buttonStyle(.plain)
+
+                Button { showImport = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.down")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text("Import")
                             .font(Theme.Font.control())
                     }
                     .foregroundStyle(Theme.Color.primaryText)
