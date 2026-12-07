@@ -231,12 +231,15 @@ final class AppSettings {
             .flatMap(ReviewOverlayMode.init(rawValue:)) ?? .skeleton
 
         if let stored = defaults.array(forKey: Keys.pinnedMovements) as? [String] {
+            // Untracked movements are hidden, so a pin left over from when
+            // they were listed is dropped rather than shown.
             pinnedMovements = stored.compactMap(Movement.init(rawValue:))
+                .filter(\.isTrackingSupported)
         } else {
             // First run: every movement that already has a real tracker.
             // Once pinning is used at all, the user's own choice takes over
             // completely rather than merging with this default.
-            pinnedMovements = Movement.allCases.filter(\.isTrackingSupported)
+            pinnedMovements = Movement.available
         }
         dismissedHints = Set(defaults.array(forKey: Keys.dismissedHints) as? [String] ?? [])
     }
@@ -266,7 +269,7 @@ final class AppSettings {
         repDepth = .standard
         overlayStyle = .outline
         reviewOverlayMode = .skeleton
-        pinnedMovements = Movement.allCases.filter(\.isTrackingSupported)
+        pinnedMovements = Movement.available
         dismissedHints = []
     }
     #endif

@@ -215,6 +215,11 @@ extension Movement {
 
     var isTrackingSupported: Bool { makeTracker() != nil }
 
+    /// The movements the app offers: the ones with a real tracker. The rest
+    /// of the catalogue stays in the enum, since raw values are persisted and
+    /// the trackers will land one at a time, but nothing untracked is shown.
+    static let available: [Movement] = allCases.filter(\.isTrackingSupported)
+
     /// Whether holding a straight line is *the point* of this movement, as
     /// opposed to a form note taken while something else is being counted.
     ///

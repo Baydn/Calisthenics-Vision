@@ -10,9 +10,7 @@
 //  trophy case. The parts that map onto training you can measure are here;
 //  the parts that don't (gear, segments, routes) aren't.
 //
-//  Everything numeric is real, computed from your own sessions. The social
-//  counts are the exception and are marked as such — there is nobody to
-//  follow yet.
+//  Everything numeric is real, computed from your own sessions.
 //
 
 import SwiftData
@@ -105,16 +103,14 @@ struct ProfileView: View {
     private var socialCounts: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 0) {
-                countBlock("—", "FOLLOWING")
-                divider
-                countBlock("—", "FOLLOWERS")
-                divider
                 countBlock("\(stats.totalSessions)", "SESSIONS")
+                divider
+                countBlock("\(Set(sessions.map(\.movement)).count)", "MOVEMENTS")
+                divider
+                countBlock("\(stats.dayStreak)", "DAY STREAK")
             }
             .padding(.vertical, 14)
             .background(Theme.Color.card, in: .rect(cornerRadius: Theme.Metric.cardRadius))
-
-            PreviewNotice("Following and followers need an account system, which doesn't exist yet. Sessions is real.")
         }
     }
 

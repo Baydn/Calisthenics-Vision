@@ -4,10 +4,9 @@
 //
 //  The movement catalogue and how a session's result is presented.
 //
-//  Only a handful of these have trackers. The rest are listed anyway, with an
-//  honest "not tracked yet" state, because a library that hides everything
-//  unbuilt can't show you where the app is going — and because picking one
-//  still lets you record the set.
+//  Only a handful of these have trackers, and only those are shown
+//  (`Movement.available`). The rest stay declared because raw values are
+//  persisted and the trackers land one at a time.
 //
 //  Nothing whose only distinguishing feature is hand placement is here.
 //  MediaPipe gives three coarse points per hand and no grip, so a diamond

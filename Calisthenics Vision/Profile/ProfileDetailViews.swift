@@ -20,7 +20,6 @@ struct WorkoutListView: View {
     @Query private var sessions: [WorkoutSession]
 
     @State private var showBuilder = false
-    @State private var posting: Workout?
 
     var body: some View {
         ScrollView {
@@ -51,9 +50,6 @@ struct WorkoutListView: View {
             }
         }
         .sheet(isPresented: $showBuilder) { WorkoutBuilderView() }
-        .sheet(item: $posting) { workout in
-            PostComposerView(sessionIDs: workout.sessionIDs, workoutID: workout.id)
-        }
     }
 
     private var empty: some View {
@@ -198,7 +194,7 @@ struct StatisticsView: View {
             ("Longest hold", stats.longestHold > 0
                 ? SessionResult.durationLabel(stats.longestHold) : "—"),
             ("Best day streak", "\(stats.dayStreak)"),
-            ("Movements tried", "\(Set(sessions.map(\.movement)).count) of \(Movement.allCases.count)"),
+            ("Movements tried", "\(Set(sessions.map(\.movement)).count) of \(Movement.available.count)"),
         ]
     }
 

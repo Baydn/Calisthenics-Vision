@@ -9,9 +9,8 @@
 //  actually in the room — which is a real barrier for someone starting out,
 //  not a nicety.
 //
-//  Movements without a tracker are listed rather than hidden, with a plain
-//  "not tracked yet". Hiding them would make the library lie about where the
-//  app is going, and picking one still lets you record the set.
+//  Only movements with a real tracker are listed. The untracked rest of the
+//  catalogue is hidden until each one is built.
 //
 //  This screen has one job: choose which movements appear as chips on Train,
 //  and in what order. Tapping a card pins it; the green outline and the bar at
@@ -41,7 +40,7 @@ struct MovementLibraryView: View {
     @State private var dropIndex: Int?
 
     private var matches: [Movement] {
-        Movement.allCases.filter { movement in
+        Movement.available.filter { movement in
             let term = search.trimmingCharacters(in: .whitespaces)
             let matchesSearch = term.isEmpty
                 || movement.displayName.localizedCaseInsensitiveContains(term)
@@ -254,7 +253,7 @@ struct MovementLibraryView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Theme.Color.tertiaryText)
-            TextField("Search \(Movement.allCases.count) movements", text: $search)
+            TextField("Search \(Movement.available.count) movements", text: $search)
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Color.primaryText)
                 .autocorrectionDisabled()

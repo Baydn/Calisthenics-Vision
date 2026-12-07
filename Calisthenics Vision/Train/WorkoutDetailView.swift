@@ -22,7 +22,6 @@ struct WorkoutDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var allSessions: [WorkoutSession]
 
-    @State private var posting = false
     @State private var confirmDelete = false
     @Environment(\.dismiss) private var dismiss
 
@@ -49,18 +48,14 @@ struct WorkoutDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         // Registered here rather than relying on an ancestor: WorkoutDetailView
         // is reachable through at least two separate NavigationStacks (You's
-        // own, and Home's — Profile can be reached from either), and only
-        // one of them registered this destination. A tap that resolves
+        // own, and Profile's), and only one of them registered this
+        // destination. A tap that resolves
         // depending on which screen you came from is a bug that's invisible
         // from one path and broken from the other; self-contained is the fix.
         .navigationDestination(for: WorkoutSession.self) { SessionReviewView(session: $0) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button { posting = true } label: {
-                        Label("Post this workout", systemImage: "square.and.arrow.up")
-                    }
-                    Divider()
                     Button(role: .destructive) { confirmDelete = true } label: {
                         Label("Delete workout", systemImage: "trash")
                     }
@@ -68,9 +63,6 @@ struct WorkoutDetailView: View {
                     Image(systemName: "ellipsis")
                 }
             }
-        }
-        .sheet(isPresented: $posting) {
-            PostComposerView(sessionIDs: workout.sessionIDs, workoutID: workout.id)
         }
         .confirmationDialog(
             "Delete this workout?",
