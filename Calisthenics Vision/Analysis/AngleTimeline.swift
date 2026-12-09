@@ -416,7 +416,7 @@ enum AngleBands {
         var result: [AngleTimeline] = []
 
         if let timeline = make(
-            title: "OFF LEVEL",
+            title: "PARALLEL TO GROUND",
             subtitle: subtitle,
             explanation: """
             How far your body sat off parallel to the ground, in degrees. \
@@ -434,7 +434,7 @@ enum AngleBands {
         }
 
         if let timeline = make(
-            title: "OFF STRAIGHT",
+            title: "HIP ANGLE",
             subtitle: subtitle,
             explanation: """
             How far shoulder-to-hip-to-ankle bent away from a straight line. \
