@@ -2,7 +2,7 @@
 //  RootView.swift
 //  Calisthenics Vision
 //
-//  Tab shell — Coach, Train, You.
+//  Tab shell — Train, You.
 //
 //  Shaped after Strava, which consolidated its old Profile and Training tabs
 //  into a single "You" for exactly the reason we need it: everything about
@@ -16,8 +16,7 @@
 //  starting point here — a tab for a feature that doesn't exist yet is worse
 //  than a gap — and the bar is built so a fourth and fifth can slot either
 //  side of Train when there's something real to put in them. Home (the feed)
-//  is out until accounts exist; everyone in it was invented. Coach took its
-//  slot because it's real today.
+//  is out until accounts exist; everyone in it was invented.
 //
 //  The bar is custom rather than a system `TabView` so it stays legible over
 //  the full-bleed camera preview. On iOS 26 it's a floating Liquid Glass
@@ -32,11 +31,10 @@ import SwiftData
 import SwiftUI
 
 enum AppTab: String, CaseIterable, Hashable {
-    case coach, train, you
+    case train, you
 
     var title: String {
         switch self {
-        case .coach: "Coach"
         case .train: "Train"
         case .you:   "You"
         }
@@ -44,7 +42,6 @@ enum AppTab: String, CaseIterable, Hashable {
 
     var symbolName: String {
         switch self {
-        case .coach: "bubble.left.and.text.bubble.right.fill"
         case .train: "smallcircle.filled.circle"
         case .you:   "person.fill"
         }
@@ -56,9 +53,6 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .train
     /// Built once for the life of the app, never per-screen.
     @State private var capture = CaptureStack()
-    /// Above the tab switch for the same reason: a chat that empties every
-    /// time you look at your history isn't a chat.
-    @State private var coach = CoachConversation()
 
     var body: some View {
         Group {
@@ -79,7 +73,6 @@ struct RootView: View {
 
             Group {
                 switch selectedTab {
-                case .coach: CoachView(conversation: coach)
                 case .train: TrainIdleView()
                 case .you:   YouView()
                 }

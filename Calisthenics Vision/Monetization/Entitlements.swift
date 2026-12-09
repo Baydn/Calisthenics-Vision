@@ -34,6 +34,13 @@ final class Entitlements {
         didSet { persistOverride() }
     }
 
+    /// Unlocks every Pro feature in every build, Release included, with no
+    /// purchase. On for the course demo and evaluation, where nothing is for
+    /// sale and a locked screen would only hide finished work. Set it back to
+    /// false before any real billing ships — while it's true the store is
+    /// never consulted.
+    static let everythingUnlocked = true
+
     /// Live subscription state. This is the source of truth in release builds.
     let store = SubscriptionStore()
 
@@ -44,6 +51,7 @@ final class Entitlements {
     /// — but that path is compiled out of release, where only the store
     /// decides.
     var isProUnlocked: Bool {
+        if Self.everythingUnlocked { return true }
         #if DEBUG
         return store.hasPro || tier == .pro
         #else
