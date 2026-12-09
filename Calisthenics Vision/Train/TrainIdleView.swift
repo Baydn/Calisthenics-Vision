@@ -455,6 +455,7 @@ struct TrainIdleView: View {
             ZStack {
                 CameraPreviewView(
                     session: camera.captureSession,
+                    position: camera.position,
                     onRotationChange: { camera.setRotation($0) }
                 )
                 // The frames physically rotate with the interface, so the

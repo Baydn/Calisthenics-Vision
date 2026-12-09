@@ -337,13 +337,23 @@ final class CameraController {
     ///
     /// Note this maps `UIInterfaceOrientation`, not `UIDeviceOrientation`:
     /// the two define landscapeLeft/Right opposite to each other.
-    static func rotationAngle(for orientation: UIInterfaceOrientation) -> CGFloat {
+    ///
+    /// The front sensor is mounted the opposite way round to the back one, so
+    /// its two landscape angles are swapped: the same interface orientation
+    /// needs 0 on one camera and 180 on the other. Mapping both cameras the
+    /// back camera's way is what turned the selfie view upside down in
+    /// landscape. Portrait is 90 on both.
+    static func rotationAngle(
+        for orientation: UIInterfaceOrientation,
+        position: AVCaptureDevice.Position
+    ) -> CGFloat {
+        let front = position == .front
         switch orientation {
-        case .portrait:           90
-        case .portraitUpsideDown: 270
-        case .landscapeLeft:      180
-        case .landscapeRight:     0
-        default:                  90
+        case .portrait:           return 90
+        case .portraitUpsideDown: return 270
+        case .landscapeLeft:      return front ? 0 : 180
+        case .landscapeRight:     return front ? 180 : 0
+        default:                  return 90
         }
     }
 

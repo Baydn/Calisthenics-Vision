@@ -205,6 +205,7 @@ struct RepTestView: View {
             ZStack {
                 CameraPreviewView(
                     session: camera.captureSession,
+                    position: camera.position,
                     onRotationChange: { camera.setRotation($0) }
                 )
                 PoseOverlayView(

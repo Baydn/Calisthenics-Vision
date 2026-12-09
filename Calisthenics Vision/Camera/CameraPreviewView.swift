@@ -17,6 +17,9 @@ import SwiftUI
 
 struct CameraPreviewView: UIViewRepresentable {
     let session: AVCaptureSession
+    /// Which camera is feeding the session. The landscape angles differ
+    /// between front and back, so a flip has to re-decide the rotation.
+    var position: AVCaptureDevice.Position
     /// Receives the interface's rotation angle so captured frames match what
     /// is on screen.
     var onRotationChange: ((CGFloat) -> Void)?
@@ -31,6 +34,7 @@ struct CameraPreviewView: UIViewRepresentable {
         // picture. A viewfinder with black bands in it is a worse thing to
         // train in front of than a slightly cropped one.
         view.previewLayer.videoGravity = .resizeAspectFill
+        view.position = position
         view.onRotationChange = onRotationChange
         return view
     }
@@ -40,6 +44,10 @@ struct CameraPreviewView: UIViewRepresentable {
             uiView.previewLayer.session = session
         }
         uiView.onRotationChange = onRotationChange
+        if uiView.position != position {
+            uiView.position = position
+            uiView.setNeedsLayout()
+        }
     }
 
     /// Backing view whose layer *is* the preview layer, so it resizes with
@@ -52,6 +60,7 @@ struct CameraPreviewView: UIViewRepresentable {
         }
 
         var onRotationChange: ((CGFloat) -> Void)?
+        var position: AVCaptureDevice.Position = .front
 
         private var appliedAngle: CGFloat?
 
@@ -67,7 +76,7 @@ struct CameraPreviewView: UIViewRepresentable {
 
         private func applyRotation() {
             guard let orientation = window?.windowScene?.interfaceOrientation else { return }
-            let angle = CameraController.rotationAngle(for: orientation)
+            let angle = CameraController.rotationAngle(for: orientation, position: position)
             guard angle != appliedAngle else { return }
             appliedAngle = angle
 
